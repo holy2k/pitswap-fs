@@ -8,6 +8,7 @@ import {
   type PartId,
 } from "@/data/carParts";
 import { type Listing, type ListingType } from "@/data/mockListings";
+import { FST26_TEAM_BY_NAME } from "@/data/fstTeams";
 
 interface HeaderProps {
   searchQuery: string;
@@ -73,16 +74,19 @@ export function Header({
     ).slice(0, 5);
 
     const items = listings
-      .filter(
-        (l) =>
+      .filter((l) => {
+        const university = FST26_TEAM_BY_NAME[l.teamName]?.university ?? "";
+        return (
           l.title.toLocaleLowerCase("tr-TR").includes(normalizedQuery) ||
           l.teamName.toLocaleLowerCase("tr-TR").includes(normalizedQuery) ||
+          university.toLocaleLowerCase("tr-TR").includes(normalizedQuery) ||
           l.city.toLocaleLowerCase("tr-TR").includes(normalizedQuery) ||
           l.description.toLocaleLowerCase("tr-TR").includes(normalizedQuery) ||
           l.specs.some((s) =>
             s.toLocaleLowerCase("tr-TR").includes(normalizedQuery)
           )
-      )
+        );
+      })
       .slice(0, 5);
 
     return { matchedParts: parts, matchedListings: items };

@@ -8,6 +8,7 @@ import {
   MapPin,
   MessageSquarePlus,
   Plus,
+  ShieldCheck,
   X,
 } from "lucide-react";
 import {
@@ -21,6 +22,7 @@ import {
   type ListingType,
   type PartCondition,
 } from "@/data/mockListings";
+import { FST26_TEAMS, FST26_TEAM_BY_NAME } from "@/data/fstTeams";
 
 interface ListingsDrawerProps {
   open: boolean;
@@ -65,6 +67,7 @@ export function ListingsDrawer({
   const [conditionFilter, setConditionFilter] = useState<"Tümü" | PartCondition>(
     "Tümü"
   );
+  const [teamFilter, setTeamFilter] = useState<string>("Tümü");
 
   const selectedPart = selectedPartId ? PARTS_BY_ID[selectedPartId] : null;
 
@@ -78,11 +81,16 @@ export function ListingsDrawer({
       if (conditionFilter !== "Tümü" && item.condition !== conditionFilter) {
         return false;
       }
+      if (teamFilter !== "Tümü" && item.teamName !== teamFilter) {
+        return false;
+      }
       if (!selectedPartId && q) {
         const part = PARTS_BY_ID[item.partId];
+        const university = FST26_TEAM_BY_NAME[item.teamName]?.university ?? "";
         const hit =
           item.title.toLocaleLowerCase("tr-TR").includes(q) ||
           item.teamName.toLocaleLowerCase("tr-TR").includes(q) ||
+          university.toLocaleLowerCase("tr-TR").includes(q) ||
           item.city.toLocaleLowerCase("tr-TR").includes(q) ||
           item.description.toLocaleLowerCase("tr-TR").includes(q) ||
           part.name.toLocaleLowerCase("tr-TR").includes(q) ||
@@ -91,7 +99,14 @@ export function ListingsDrawer({
       }
       return true;
     });
-  }, [listings, selectedPartId, listingTypeFilter, conditionFilter, searchQuery]);
+  }, [
+    listings,
+    selectedPartId,
+    listingTypeFilter,
+    conditionFilter,
+    teamFilter,
+    searchQuery,
+  ]);
 
   if (!open) return null;
 
@@ -209,6 +224,34 @@ export function ListingsDrawer({
                 );
               })}
             </div>
+
+            <div className="flex items-center gap-2 pt-0.5">
+              <label
+                htmlFor="fst-team-filter"
+                className="shrink-0 text-[10px] text-slate-500"
+              >
+                FST &apos;26 Takımı:
+              </label>
+              <select
+                id="fst-team-filter"
+                value={teamFilter}
+                onChange={(e) => setTeamFilter(e.target.value)}
+                className="h-7 min-w-0 flex-1 rounded-md border border-white/10 bg-[#151b26] px-2 text-[11px] text-slate-200 focus:border-[#ff5500]/60 focus:outline-none"
+              >
+                <option value="Tümü" className="bg-[#151b26]">
+                  Tüm Takımlar ({FST26_TEAMS.length})
+                </option>
+                {FST26_TEAMS.map((team) => (
+                  <option
+                    key={team.id}
+                    value={team.name}
+                    className="bg-[#151b26]"
+                  >
+                    {team.name}
+                  </option>
+                ))}
+              </select>
+            </div>
           </div>
         </div>
 
@@ -298,10 +341,24 @@ export function ListingsDrawer({
                   {/* Takım Bilgisi & Aksiyon */}
                   <div className="mt-3.5 flex items-center justify-between gap-2 border-t border-white/[0.07] pt-3">
                     <div className="min-w-0 text-[11px] text-slate-400">
-                      <p className="flex items-center gap-1 truncate font-medium text-slate-200">
+                      <p
+                        title={FST26_TEAM_BY_NAME[item.teamName]?.university}
+                        className="flex items-center gap-1.5 truncate font-medium text-slate-200"
+                      >
                         <GraduationCap className="h-3.5 w-3.5 shrink-0 text-[#ff5500]" />
                         <span className="truncate">{item.teamName}</span>
+                        {FST26_TEAM_BY_NAME[item.teamName] && (
+                          <span className="inline-flex shrink-0 items-center gap-0.5 rounded border border-emerald-500/35 bg-emerald-500/10 px-1.5 py-0.5 font-mono-tech text-[9px] font-semibold text-emerald-300">
+                            <ShieldCheck className="h-2.5 w-2.5" />
+                            FST &apos;26
+                          </span>
+                        )}
                       </p>
+                      {FST26_TEAM_BY_NAME[item.teamName] && (
+                        <p className="mt-0.5 truncate text-[10px] text-slate-400">
+                          {FST26_TEAM_BY_NAME[item.teamName].university}
+                        </p>
+                      )}
                       <p className="mt-0.5 flex items-center gap-1 text-[10px] text-slate-500">
                         <MapPin className="h-3 w-3 shrink-0" />
                         <span>{item.city}</span>

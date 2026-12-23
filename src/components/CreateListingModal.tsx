@@ -15,6 +15,7 @@ import {
   type ListingType,
   type PartCondition,
 } from "@/data/mockListings";
+import { FST26_TEAMS, FST26_TEAM_BY_NAME } from "@/data/fstTeams";
 
 interface CreateListingModalProps {
   open: boolean;
@@ -42,16 +43,33 @@ export function CreateListingModal({
   const [type, setType] = useState<ListingType>("Takas");
   const [condition, setCondition] = useState<PartCondition>("Test Kullanımlı");
   const [priceOrSwap, setPriceOrSwap] = useState("");
-  const [teamName, setTeamName] = useState("");
+  const [selectedTeam, setSelectedTeam] = useState<string>("");
+  const [customTeamName, setCustomTeamName] = useState("");
   const [city, setCity] = useState("");
   const [specsRaw, setSpecsRaw] = useState("");
   const [description, setDescription] = useState("");
 
   if (!open) return null;
 
+  const resolvedTeamName =
+    selectedTeam === "__other__" ? customTeamName.trim() : selectedTeam.trim();
+
+  const handleTeamSelect = (value: string) => {
+    setSelectedTeam(value);
+    const matched = FST26_TEAM_BY_NAME[value];
+    if (matched) {
+      setCity(matched.city);
+    }
+  };
+
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!title.trim() || !teamName.trim() || !city.trim() || !description.trim()) {
+    if (
+      !title.trim() ||
+      !resolvedTeamName ||
+      !city.trim() ||
+      !description.trim()
+    ) {
       return;
     }
 
@@ -61,8 +79,8 @@ export function CreateListingModal({
       .filter(Boolean)
       .slice(0, 4);
 
-    const handleSlug = teamName
-      .trim()
+    const matchedTeam = FST26_TEAM_BY_NAME[resolvedTeamName];
+    const handleSlug = resolvedTeamName
       .toLocaleLowerCase("tr-TR")
       .replace(/\s+/g, "")
       .replace(/[^a-z0-9ğüşıöç]/g, "")
@@ -81,12 +99,12 @@ export function CreateListingModal({
           : type === "Takas"
           ? "Eşdeğer EV Parça Takası"
           : "Yarış Haftası Ödünç"),
-      teamName: teamName.trim(),
+      teamName: resolvedTeamName,
       city: city.trim(),
       description: description.trim(),
       specs: specs.length > 0 ? specs : [condition, type],
       postedAt: "Az önce",
-      contactHandle: `@${handleSlug || "fsteami"}`,
+      contactHandle: matchedTeam?.handle ?? `@${handleSlug || "fsteami"}`,
     };
 
     onCreateListing(newListing);
@@ -227,16 +245,40 @@ export function CreateListingModal({
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div>
               <label className="mb-1 block text-[11px] font-medium text-slate-300">
-                Üniversite / Takım Adı *
+                Üniversite / FST &apos;26 Takımı *
               </label>
-              <input
-                type="text"
+              <select
                 required
-                value={teamName}
-                onChange={(e) => setTeamName(e.target.value)}
-                placeholder="Örn: ODTÜ Formula Racing"
-                className="h-9 w-full rounded-lg border border-white/10 bg-[#151b26] px-3 text-xs text-white placeholder:text-slate-500 focus:border-[#ff5500]/60 focus:outline-none"
-              />
+                value={selectedTeam}
+                onChange={(e) => handleTeamSelect(e.target.value)}
+                className="h-9 w-full rounded-lg border border-white/10 bg-[#151b26] px-2.5 text-xs text-white focus:border-[#ff5500]/60 focus:outline-none"
+              >
+                <option value="" className="bg-[#151b26] text-slate-400">
+                  Kayıtlı FST &apos;26 takımı seçin...
+                </option>
+                {FST26_TEAMS.map((team) => (
+                  <option
+                    key={team.id}
+                    value={team.name}
+                    className="bg-[#151b26] text-white"
+                  >
+                    {team.name} — {team.university}
+                  </option>
+                ))}
+                <option value="__other__" className="bg-[#151b26] text-amber-300">
+                  Diğer Takım (Elle Gir)
+                </option>
+              </select>
+              {selectedTeam === "__other__" && (
+                <input
+                  type="text"
+                  required
+                  value={customTeamName}
+                  onChange={(e) => setCustomTeamName(e.target.value)}
+                  placeholder="Takım adını yazın..."
+                  className="mt-2 h-9 w-full rounded-lg border border-white/10 bg-[#151b26] px-3 text-xs text-white placeholder:text-slate-500 focus:border-[#ff5500]/60 focus:outline-none"
+                />
+              )}
             </div>
             <div>
               <label className="mb-1 block text-[11px] font-medium text-slate-300">

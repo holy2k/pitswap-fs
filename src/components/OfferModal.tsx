@@ -4,6 +4,7 @@ import { useState } from "react";
 import { ArrowLeftRight, CheckCircle2, X } from "lucide-react";
 import { PARTS_BY_ID } from "@/data/carParts";
 import type { Listing } from "@/data/mockListings";
+import { FST26_TEAMS } from "@/data/fstTeams";
 
 interface OfferModalProps {
   listing: Listing | null;
@@ -18,7 +19,8 @@ export function OfferModal({
   onClose,
   onSubmitOffer,
 }: OfferModalProps) {
-  const [teamName, setTeamName] = useState("");
+  const [selectedTeam, setSelectedTeam] = useState<string>("");
+  const [customTeamName, setCustomTeamName] = useState("");
   const [contact, setContact] = useState("");
   const [proposalKind, setProposalKind] = useState<ProposalKind>(
     listing?.type === "Satılık"
@@ -35,13 +37,16 @@ export function OfferModal({
 
   const part = PARTS_BY_ID[listing.partId];
 
+  const teamName =
+    selectedTeam === "__other__" ? customTeamName.trim() : selectedTeam.trim();
+
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!teamName.trim() || !contact.trim()) return;
+    if (!teamName || !contact.trim()) return;
     if (proposalKind === "Parça Takası" && !offeredPart.trim()) return;
 
     setSubmitted(true);
-    onSubmitOffer(listing.id, `${teamName.trim()} → ${listing.teamName}`);
+    onSubmitOffer(listing.id, `${teamName} → ${listing.teamName}`);
   };
 
   return (
@@ -117,14 +122,38 @@ export function OfferModal({
                 <label className="mb-1 block text-[11px] font-medium text-slate-300">
                   Takım / Üniversite Adı *
                 </label>
-                <input
-                  type="text"
+                <select
                   required
-                  value={teamName}
-                  onChange={(e) => setTeamName(e.target.value)}
-                  placeholder="Örn: YTÜ Racing EV"
-                  className="h-9 w-full rounded-lg border border-white/10 bg-[#151b26] px-3 text-xs text-white placeholder:text-slate-500 focus:border-[#ff5500]/60 focus:outline-none"
-                />
+                  value={selectedTeam}
+                  onChange={(e) => setSelectedTeam(e.target.value)}
+                  className="h-9 w-full rounded-lg border border-white/10 bg-[#151b26] px-2.5 text-xs text-white focus:border-[#ff5500]/60 focus:outline-none"
+                >
+                  <option value="" className="bg-[#151b26] text-slate-400">
+                    FST &apos;26 takımı seçin...
+                  </option>
+                  {FST26_TEAMS.map((team) => (
+                    <option
+                      key={team.id}
+                      value={team.name}
+                      className="bg-[#151b26] text-white"
+                    >
+                      {team.name} — {team.university}
+                    </option>
+                  ))}
+                  <option value="__other__" className="bg-[#151b26] text-amber-300">
+                    Diğer Takım (Elle Gir)
+                  </option>
+                </select>
+                {selectedTeam === "__other__" && (
+                  <input
+                    type="text"
+                    required
+                    value={customTeamName}
+                    onChange={(e) => setCustomTeamName(e.target.value)}
+                    placeholder="Takım adını yazın..."
+                    className="mt-2 h-9 w-full rounded-lg border border-white/10 bg-[#151b26] px-3 text-xs text-white placeholder:text-slate-500 focus:border-[#ff5500]/60 focus:outline-none"
+                  />
+                )}
               </div>
               <div>
                 <label className="mb-1 block text-[11px] font-medium text-slate-300">
